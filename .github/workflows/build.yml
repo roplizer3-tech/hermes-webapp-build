@@ -35,7 +35,9 @@ jobs:
       - name: Build webapp bundle
         run: |
           set -e
-          cd hermes/apps/desktop
+          cd hermes
+          source ./activate
+          cd apps/desktop
           node scripts/build-webapp.mjs
           ls -la dist-webapp | head -20
 
