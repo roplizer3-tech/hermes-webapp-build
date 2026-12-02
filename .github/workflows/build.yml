@@ -1,0 +1,54 @@
+name: build-hermes-webapp
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Checkout Hermes Agent
+        uses: actions/checkout@v4
+        with:
+          repository: NousResearch/hermes-agent
+          ref: v0.23.6
+          path: hermes
+
+      - name: Node 26
+        uses: actions/setup-node@v4
+        with:
+          node-version: 26
+
+      - name: Install dependencies (pinned pnpm)
+        run: |
+          set -e
+          cd hermes
+          chmod +x activate
+          source ./activate
+          pnpm --version
+          pnpm install --frozen-lockfile
+
+      - name: Build webapp bundle
+        run: |
+          set -e
+          cd hermes/apps/desktop
+          node scripts/build-webapp.mjs
+          ls -la dist-webapp | head -20
+
+      - name: Package
+        run: |
+          set -e
+          cd hermes/apps/desktop
+          tar czf /tmp/dist-webapp.tar.gz dist-webapp
+          ls -lh /tmp/dist-webapp.tar.gz
+
+      - name: Publish release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: webapp-v0.23.6
+          name: Hermes webapp v0.23.6
+          files: /tmp/dist-webapp.tar.gz
